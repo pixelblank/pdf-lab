@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-[#F4F6F3] text-[#131E11]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Lab — Atelier PixelNode</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        headline: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+    <link rel="stylesheet" href="/assets/css/studio.css">
+</head>
+<body class="h-full flex flex-col overflow-hidden">
+
+    <!-- BARRE SUPÉRIEURE -->
+    <header class="h-16 bg-white border-b border-gray-200 px-5 flex items-center justify-between gap-4 shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[#266D00] text-white flex items-center justify-center font-headline font-black text-xs shadow-sm">
+                PDF
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-headline font-extrabold text-sm sm:text-base text-gray-900">PDF Lab</h1>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">Atelier PixelNode</span>
+                </div>
+                <p class="text-[11px] text-gray-500">Convertisseur PDF haute-fidélité ➔ Web / WordPress / Newsletter / Markdown</p>
+            </div>
+        </div>
+
+        <!-- Profils de sortie -->
+        <nav class="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+            <button type="button" data-profile="wordpress" class="px-3.5 py-1.5 rounded-lg text-xs font-headline font-bold bg-white text-gray-900 shadow-xs">
+                🌐 Article Web / WordPress
+            </button>
+            <button type="button" data-profile="newsletter" class="px-3.5 py-1.5 rounded-lg text-xs font-headline font-bold text-gray-600 hover:text-gray-900">
+                ✉️ Newsletter / Email
+            </button>
+            <button type="button" data-profile="markdown" class="px-3.5 py-1.5 rounded-lg text-xs font-headline font-bold text-gray-600 hover:text-gray-900">
+                📝 Markdown
+            </button>
+        </nav>
+
+        <!-- Actions rapides -->
+        <div class="flex items-center gap-2">
+            <button type="button" id="btn-download-zip" class="px-3 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-headline font-bold text-gray-800 transition cursor-pointer" title="Télécharger un ZIP avec toutes les images renommées + couverture + fichier HTML/MD">
+                📦 ZIP Images
+            </button>
+            <button type="button" id="btn-copy-rich" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-headline font-bold text-indigo-900 transition cursor-pointer" title="Copier le contenu mis en forme pour le coller directement dans l'éditeur visuel WordPress / Gutenberg / Tiptap">
+                ✨ Copier visuel
+            </button>
+            <button type="button" id="btn-copy-code" class="px-3.5 py-2 rounded-xl bg-[#266D00] hover:bg-[#1B5200] text-white text-xs font-headline font-bold shadow-xs transition cursor-pointer">
+                📋 Copier le code
+            </button>
+        </div>
+    </header>
+
+    <!-- ESPACE DE TRAVAIL 2 COLONNES -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+
+        <!-- COLONNE GAUCHE (3/12) : UPLOAD, HISTORIQUE, RÉGLAGES & ASSETS -->
+        <aside class="lg:col-span-4 xl:col-span-3 h-full overflow-y-auto border-r border-gray-200 bg-white p-4 space-y-5">
+
+            <!-- 1. Dropzone PDF -->
+            <div>
+                <div id="pdf-dropzone" class="pdf-dropzone border-2 border-dashed border-gray-300 hover:border-[#266D00] rounded-2xl p-5 text-center transition cursor-pointer bg-gray-50/70">
+                    <input type="file" id="pdf-file-input" accept="application/pdf,.pdf" multiple class="hidden">
+                    <div class="text-2xl mb-1">📄</div>
+                    <div class="font-headline font-extrabold text-xs text-gray-900">Glissez vos PDF ici</div>
+                    <div class="text-[11px] text-gray-500 mt-0.5">ou cliquez pour parcourir (1 ou plusieurs fichiers)</div>
+                </div>
+                <div id="upload-status" class="hidden mt-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 text-center"></div>
+            </div>
+
+            <!-- 2. Documents récents -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="font-headline font-extrabold text-xs uppercase tracking-wider text-gray-500">Documents récents</h2>
+                    <span id="jobs-count" class="px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] font-bold">0</span>
+                </div>
+                <div id="jobs-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+
+            <hr class="border-gray-200">
+
+            <!-- 3. Réglages de sortie en temps réel -->
+            <div class="space-y-3">
+                <h2 class="font-headline font-extrabold text-xs uppercase tracking-wider text-gray-500">Réglages de sortie</h2>
+
+                <!-- Préfixe URL Images -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="opt-image-base-url" class="text-[11px] font-bold text-gray-700">URL de base des images</label>
+                        <button type="button" id="btn-preset-wp-url" class="text-[10px] font-bold text-[#266D00] hover:underline cursor-pointer">Préfixe WP du mois</button>
+                    </div>
+                    <input type="text" id="opt-image-base-url" placeholder="Ex: /wp-content/uploads/2026/12" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs font-mono">
+                    <p class="text-[10px] text-gray-400 mt-0.5">Réécrit automatiquement tous les <code>&lt;img src&gt;</code> dans le code copié (l'aperçu reste visible localement).</p>
+                </div>
+
+                <!-- URL publique du PDF -->
+                <div>
+                    <label for="opt-pdf-public-url" class="block text-[11px] font-bold text-gray-700 mb-1">URL publique du PDF (bouton téléchargement)</label>
+                    <input type="text" id="opt-pdf-public-url" placeholder="Ex: /wp-content/uploads/2026/12/doc.pdf" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs font-mono">
+                </div>
+
+                <!-- Format d'images & Couleur d'accent -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="opt-image-format" class="block text-[11px] font-bold text-gray-700 mb-1">Format images</label>
+                        <select id="opt-image-format" class="w-full px-2 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold bg-white">
+                            <option value="original">Original (JPG/PNG)</option>
+                            <option value="webp">WebP optimisé</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="opt-accent-color" class="block text-[11px] font-bold text-gray-700 mb-1">Couleur d'accent</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="opt-accent-color" value="#266D00" class="w-9 h-8 rounded-lg border border-gray-300 cursor-pointer">
+                            <span class="text-[10px] font-mono text-gray-500">Titres / CTA</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Taille des icônes (.pdflab-icon) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="opt-icon-size" class="text-[11px] font-bold text-gray-700">Taille des icônes (<code>.pdflab-icon</code>)</label>
+                        <span id="opt-icon-size-label" class="text-[11px] font-mono font-bold text-[#266D00]">16px</span>
+                    </div>
+                    <input type="range" id="opt-icon-size" min="10" max="36" step="1" value="16" class="w-full accent-[#266D00] cursor-pointer">
+                </div>
+
+                <!-- Toggles -->
+                <div class="space-y-2 pt-1 text-xs text-gray-700">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="opt-include-images" checked class="rounded accent-[#266D00]">
+                        <span>Inclure les images extraites du PDF</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="opt-skip-first-image" class="rounded accent-[#266D00]">
+                        <span>Ignorer la 1re image (ex: bandeau d'en-tête)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="opt-include-download-box" checked class="rounded accent-[#266D00]">
+                        <span>Encadré « 📄 Télécharger le PDF original »</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="opt-include-title" class="rounded accent-[#266D00]">
+                        <span>Inclure le titre principal (&lt;h2&gt;) dans le corps</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="opt-lock-styles" checked class="rounded accent-[#266D00]">
+                        <span>🛡️ Verrouiller la mise en page (anti-thème WP)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="opt-strip-headers" checked class="rounded accent-[#266D00]">
+                        <span>Supprimer en-têtes / pieds de page répétitifs</span>
+                    </label>
+                </div>
+            </div>
+
+            <hr class="border-gray-200">
+
+            <!-- 4. Galerie des images extraites -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="font-headline font-extrabold text-xs uppercase tracking-wider text-gray-500">Images extraites &amp; Couverture</h2>
+                    <span id="assets-count" class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">0</span>
+                </div>
+                <div id="assets-gallery" class="space-y-2"></div>
+            </div>
+        </aside>
+
+        <!-- COLONNE DROITE (9/12) : APERÇU & CODE SOURCE -->
+        <section class="lg:col-span-8 xl:col-span-9 h-full flex flex-col overflow-hidden bg-[#F4F6F3]">
+
+            <!-- État vide -->
+            <div id="workspace-empty" class="flex-1 flex flex-col items-center justify-center p-10 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center text-3xl mb-4">📄</div>
+                <h2 class="font-headline font-extrabold text-lg text-gray-900">Déposez un PDF pour démarrer</h2>
+                <p class="text-xs text-gray-500 max-w-md mt-1.5 leading-relaxed">
+                    PDF Lab extrait la hiérarchie des titres, les paragraphes recollés entre les pages, les listes à puces, les photos intégrées (en Original + WebP) et la couverture Page 1.
+                </p>
+            </div>
+
+            <!-- Espace de travail actif -->
+            <div id="workspace-active" class="hidden flex-1 flex flex-col overflow-hidden">
+
+                <!-- Barre de titre du document + sélecteur de vue -->
+                <div class="bg-white border-b border-gray-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <h2 id="doc-title-display" class="font-headline font-extrabold text-sm text-gray-900 truncate"></h2>
+                            <button type="button" id="btn-copy-title" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 text-[10px] font-bold text-gray-600 cursor-pointer shrink-0">Copier titre</button>
+                        </div>
+                        <div id="doc-meta-pills" class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px]"></div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-view-mode="preview" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-600">👁️ Aperçu</button>
+                            <button type="button" data-view-mode="split" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-900 text-white">◫ Côte à côte</button>
+                            <button type="button" data-view-mode="code" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-600">&lt;/&gt; Code</button>
+                        </div>
+                        <button type="button" id="btn-download-code" class="px-2.5 py-1 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 cursor-pointer" title="Télécharger une page HTML5 autonome complète (avec CSS et images embarquées) ou un fichier .md">
+                            ↓ .html autonome
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panneaux Aperçu + Code -->
+                <div class="flex-1 flex overflow-hidden divide-x divide-gray-200">
+                    <!-- Aperçu visuel -->
+                    <div id="pane-preview" class="flex-1 h-full overflow-y-auto p-6">
+                        <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-gray-200 shadow-xs p-7 sm:p-9">
+                            <div id="preview-stage" class="studio-preview"></div>
+                        </div>
+                    </div>
+
+                    <!-- Code Source -->
+                    <div id="pane-code" class="flex-1 h-full flex flex-col bg-[#111827]">
+                        <div class="px-4 py-2 bg-[#1f2937] border-b border-gray-700 flex items-center justify-between gap-2 text-[11px] font-bold text-gray-300">
+                            <div class="flex items-center gap-2">
+                                <span id="code-pane-label">Code HTML WordPress / Web</span>
+                                <span id="code-edited-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold">✏️ Modifié en direct</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-format-code" class="px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-emerald-300 text-[10px] font-bold cursor-pointer" title="Ré-indenter proprement le code HTML (2 espaces)">
+                                    ✨ Indenter
+                                </button>
+                                <button type="button" id="btn-reset-code" class="hidden px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-200 text-[10px] font-bold cursor-pointer" title="Annuler vos retouches manuelles et revenir au code généré depuis le PDF">
+                                    ↩️ Réinitialiser
+                                </button>
+                                <span class="text-gray-400 font-normal">Synchro aperçu en direct</span>
+                            </div>
+                        </div>
+                        <textarea
+                            id="code-textarea"
+                            spellcheck="false"
+                            class="flex-1 w-full p-4 bg-[#111827] text-emerald-300 code-editor-font text-xs leading-relaxed resize-none focus:outline-none"
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-2xl bg-gray-900 text-white text-xs font-bold shadow-xl"></div>
+
+    <script type="module" src="/assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+services:
+  pdf-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pdf_lab
+    restart: unless-stopped
+    working_dir: /var/www/html
+    ports:
+      - "${PDF_LAB_PORT:-8098}:80"
+    volumes:
+      - ./:/var/www/html
+      - ./config/php.ini:/usr/local/etc/php/conf.d/pdf-lab.ini:ro

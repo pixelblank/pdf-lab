@@ -1,0 +1,8 @@
+storage/jobs/*
+!storage/jobs/.gitkeep
+public/jobs/*
+!public/jobs/.gitkeep
+docker-compose.override.yml
+.env
+.DS_Store
+Thumbs.db
