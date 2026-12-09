@@ -117,6 +117,15 @@ final class PdfParser
             $pageIconBoxes = [];
             $pageImgCounter = 0;
 
+            // Pré-passe anti-mosaïque / anti-bandelettes PDF : détecte les tuiles répétitives identiques (>= 6 fois même WxH sur la page)
+            $pageImgDimCounts = [];
+            foreach ($pageNode->childNodes as $probeChild) {
+                if ($probeChild instanceof DOMElement && $probeChild->tagName === 'image') {
+                    $dimKey = $probeChild->getAttribute('width') . 'x' . $probeChild->getAttribute('height');
+                    $pageImgDimCounts[$dimKey] = ($pageImgDimCounts[$dimKey] ?? 0) + 1;
+                }
+            }
+
             foreach ($pageNode->childNodes as $child) {
                 if (!$child instanceof DOMElement) {
                     continue;
@@ -126,7 +135,19 @@ final class PdfParser
                     $w = (int) $child->getAttribute('width');
                     $h = (int) $child->getAttribute('height');
                     $src = $child->getAttribute('src');
-                    if ($w < 30 || $h < 25 || !$src || !is_file($src)) {
+                    // Rejeter les minuscules fragments/puces (< 60x45) et les mosaïques répétitives (>= 6 occurrences identiques sur la page)
+                    if ($w < 60 || $h < 45 || !$src || !is_file($src)) {
+                        continue;
+                    }
+                    $dimKey = $w . 'x' . $h;
+                    if (($pageImgDimCounts[$dimKey] ?? 0) >= 6) {
+                        continue;
+                    }
+
+                    $imgDimProbe = @getimagesize($src);
+                    $realW = $imgDimProbe ? (int) $imgDimProbe[0] : $w;
+                    $realH = $imgDimProbe ? (int) $imgDimProbe[1] : $h;
+                    if ($realW < 50 || $realH < 40) {
                         continue;
                     }
 
@@ -142,9 +163,6 @@ final class PdfParser
                     copy($src, $destOrigPath);
 
                     $origSize = filesize($destOrigPath) ?: 0;
-                    $imgDim = @getimagesize($destOrigPath);
-                    $realW = $imgDim ? (int) $imgDim[0] : $w;
-                    $realH = $imgDim ? (int) $imgDim[1] : $h;
 
                     // Génération du jumeau WebP optimisé
                     $webpName = sprintf('%s-p%02d-img%d.webp', $slug, $pageNum, $pageImgCounter);
