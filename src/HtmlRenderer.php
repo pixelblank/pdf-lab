@@ -70,6 +70,18 @@ final class HtmlRenderer
 
             $type = (string) ($block['type'] ?? '');
 
+            if ($type === 'hr') {
+                if ($profile === 'markdown') {
+                    $codeParts[] = "---\n";
+                } elseif ($profile === 'newsletter' || $lockStyles) {
+                    $codeParts[] = '<hr style="border:0;border-top:1px solid #C0CBB8;margin:20px 0;">';
+                } else {
+                    $codeParts[] = '<hr />';
+                }
+                $previewParts[] = '<hr style="border:0;border-top:1px solid #C0CBB8;margin:20px 0;">';
+                continue;
+            }
+
             if ($type === 'image') {
                 $imgIdx = (int) ($block['image_index'] ?? 0);
                 if (!$includeImages || !isset($imagesByIndex[$imgIdx])) {

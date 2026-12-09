@@ -219,9 +219,12 @@ final class PdfParser
                         continue;
                     }
 
-                    // Ignorer les numéros de page isolés en bordure haute/basse ("1-", "2 -", "Page 3", "3 / 10")
-                    $isEdgeY = ($top <= 85 || $top >= ($pageHeight - 85));
-                    if ($isEdgeY && preg_match('/^(page\s*)?\d+(\s*[-–\/]\s*\d*|\s*-)?$/iu', $plain)) {
+                    // Ignorer les numéros de page isolés ("- 1 -", "1-", "2 -", "Page 3", "3 / 10")
+                    $isEdgeY = ($top <= 105 || $top >= ($pageHeight - 105));
+                    if (
+                        ($isEdgeY && preg_match('/^[-–—]?\s*(page\s*)?\d+(\s*[-–—\/]\s*\d*|\s*[-–—])?$/iu', $plain))
+                        || preg_match('/^[-–—]\s*\d+\s*[-–—]$/u', $plain)
+                    ) {
                         continue;
                     }
 
@@ -450,10 +453,16 @@ final class PdfParser
                     $flushParagraph();
                     $flushList();
 
+                    $imgW = (int) ($item['image']['display_width'] ?? 0);
+                    $imgH = max(1, (int) ($item['image']['display_height'] ?? 1));
+                    $imgTop = (int) ($item['top'] ?? 0);
+                    $imgPage = (int) ($item['image']['page'] ?? 1);
+                    $isLetterheadBanner = ($imgPage === 1 && $imgTop <= 190 && $imgW >= 420 && ($imgW / $imgH) >= 3.0);
+
                     $blocks[] = [
                         'type' => 'image',
                         'image_index' => $item['image']['index'],
-                        'header_footer' => false,
+                        'header_footer' => $isLetterheadBanner,
                     ];
                     continue;
                 }
@@ -478,16 +487,33 @@ final class PdfParser
                     continue;
                 }
 
+                // Séparateurs décoratifs isolés ("°-°-°-°-°-°", "***", "---", "~~~") -> filet <hr> propre
+                if (preg_match('/^[\s°•*_\-–—~=.·]{5,}$/u', $plain)) {
+                    $flushH2();
+                    $flushHeading();
+                    $flushParagraph();
+                    $flushList();
+                    $blocks[] = [
+                        'type' => 'hr',
+                        'header_footer' => false,
+                    ];
+                    continue;
+                }
+
                 $normKey = mb_strtolower((string) preg_replace('/\s+/', ' ', $plain), 'UTF-8');
-                $isNearPageEdge = ($top <= 80 || $top >= ($pageHeight - 135));
+                $normDigitsKey = (string) preg_replace('/\d+/', '#', $normKey);
+                $isNearPageEdge = ($top <= 115 || $top >= ($pageHeight - 150));
                 $matchesKnownFooter = $isNearPageEdge && (
-                    preg_match('/(président\s*:|secrétaire\s*:|trésorier\s*:|courriel\s*:|e-?mail\s*:|tél\s*:|adresse\s*:|siège social|facebook\s*:|siret\s*:|association loi 1901)/iu', $plain) === 1
+                    preg_match('/(président\s*:|secrétaire\s*:|trésorier\s*:|courriel\s*:|e-?mail\s*:|tél\s*:|adresse\s*:|siège social|facebook\s*:|siret\s*:|association loi 1901|©|copyright|cc\s+by|citation\s+eccla)/iu', $plain) === 1
                     || preg_match('/^bulletin d[\'’]information de l[\'’]association/iu', $plain) === 1
                 );
+                $isInternalDocCode = ($pageNum === 1 && $top <= 240 && str_contains($plain, '_') && mb_strlen($plain, 'UTF-8') <= 80 && preg_match('/^[A-Z0-9_\-\sÉÈÊÀÇ]+$/u', $plain) === 1);
 
                 $isHeaderFooter = isset($repetitiveLines[$normKey])
+                    || isset($repetitiveLines[$normDigitsKey])
                     || preg_match('/^_{6,}/', $plain) === 1
-                    || $matchesKnownFooter;
+                    || $matchesKnownFooter
+                    || $isInternalDocCode;
 
                 if ($isHeaderFooter) {
                     $flushH2();
@@ -696,7 +722,7 @@ final class PdfParser
                     continue;
                 }
                 $top = (int) $child->getAttribute('top');
-                $isEdge = ($top <= 100 || $top >= ($pageHeight - 135));
+                $isEdge = ($top <= 115 || $top >= ($pageHeight - 150));
                 if (!$isEdge) {
                     continue;
                 }
@@ -705,7 +731,9 @@ final class PdfParser
                     continue;
                 }
                 $norm = mb_strtolower($plain, 'UTF-8');
+                $normDigits = (string) preg_replace('/\d+/', '#', $norm);
                 $seenOnThisPage[$norm] = true;
+                $seenOnThisPage[$normDigits] = true;
             }
             foreach (array_keys($seenOnThisPage) as $norm) {
                 $occurrences[$norm] = ($occurrences[$norm] ?? 0) + 1;
